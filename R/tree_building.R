@@ -111,25 +111,30 @@ build_tree_from_distance <- function(distance_matrix,
 
 #' Build a tree from barcode sequences
 #'
-#' High-level user-facing wrapper for barcode tree reconstruction. Depending on
-#' the inputs provided, it can start from transition matrices, precomputed
-#' distance dictionaries, or a precomputed distance matrix.
+#' High-level user-facing wrapper for barcode tree reconstruction. For sgRNA-like
+#' data, the function can start from the observed sequence and estimate
+#' transition matrices automatically. It can also start from user-provided
+#' transition matrices, precomputed distance dictionaries, or a precomputed
+#' distance matrix.
 #'
 #' The full workflow is:
-#' transition matrix/list -> distance dictionary -> distance matrix -> tree.
+#' sequence -> transition matrix/list -> distance dictionary -> distance matrix
+#' -> tree.
 #'
 #' @param sequence Cell-by-position matrix or data frame of observed barcode
 #'   states. Missing values should be `NA`.
 #' @param P_or_list Optional square transition matrix, or list of transition
-#'   matrices. Used to build `tabs_list` when `tabs_list` and `distance_matrix`
-#'   are not provided.
-#' @param division Number of divisions used to build the distance dictionary.
-#'   Required when `P_or_list` is provided.
+#'   matrices. If `NULL`, transition matrices are estimated from `sequence`
+#'   using `estimate_transition_matrices()`.
+#' @param division Number of divisions used for transition-matrix estimation and
+#'   distance-dictionary construction. Required unless `distance_matrix` is
+#'   provided.
 #' @param tabs_list Optional matrix dictionary or list of per-position
 #'   dictionaries from `build_pair_loglik_tables()`.
 #' @param distance_matrix Optional precomputed distance matrix. If provided,
 #'   dictionary and distance calculation are skipped.
-#' @param gRNA.num Number of barcode positions to use from `sequence`.
+#' @param gRNA.num Number of barcode positions to use from `sequence`. If `NULL`,
+#'   all columns of `sequence` are used.
 #' @param barcode.label Root barcode state used when adding `"C0"`.
 #' @param method Tree reconstruction method, either `"NJ"` or `"UPGMA"`.
 #' @param add_C0 Logical; if `TRUE`, add root row `"C0"` before computing the
@@ -140,15 +145,29 @@ build_tree_from_distance <- function(distance_matrix,
 #' @param resolve.root Logical passed to `ape::root()` for NJ rooting.
 #' @param idx0 Initial/root state index in each transition matrix; usually `1`.
 #' @param missing_label Label used for missing observations in `tabs_list`.
+#' @param groups Optional vector of group labels with length equal to
+#'   `ncol(sequence)`. Used only when estimating transition matrices from
+#'   `sequence`; columns with the same label share one estimated matrix.
+#' @param initial_state Initial/root barcode state used when estimating sgRNA
+#'   transition matrices from `sequence`.
+#' @param true_states Optional known state labels used when estimating transition
+#'   matrices from `sequence`.
+#' @param deletion_states Optional biological deletion states used when
+#'   estimating transition matrices from `sequence`.
+#' @param missing_values Technical missing values excluded when estimating
+#'   transition matrices from `sequence`, and mapped to `missing_label` when
+#'   computing distances.
 #' @param show_progress Logical; if `TRUE`, show progress while computing
 #'   distances.
 #'
-#' @return A list with three components:
+#' @return A list with four components:
 #' \describe{
 #'   \item{tree}{The reconstructed tree.}
 #'   \item{distance}{The distance matrix used to reconstruct the tree.}
 #'   \item{dictionary}{The distance dictionary used to compute the matrix, or
 #'     `NULL` if `distance_matrix` was provided directly.}
+#'   \item{transition_matrices}{The transition matrix/list used to build the
+#'     dictionary, or `NULL` if not used.}
 #' }
 #'
 #' @export
@@ -157,7 +176,7 @@ build_tree_from_sequence <- function(sequence = NULL,
                                      division = NULL,
                                      tabs_list = NULL,
                                      distance_matrix = NULL,
-                                     gRNA.num = 200,
+                                     gRNA.num = NULL,
                                      barcode.label = 1,
                                      method = c("NJ", "UPGMA"),
                                      add_C0 = TRUE,
@@ -166,6 +185,11 @@ build_tree_from_sequence <- function(sequence = NULL,
                                      resolve.root = TRUE,
                                      idx0 = 1,
                                      missing_label = "MISSING",
+                                     groups = NULL,
+                                     initial_state = 1,
+                                     true_states = NULL,
+                                     deletion_states = NULL,
+                                     missing_values = c(NA, "", "-", "MISSING"),
                                      show_progress = TRUE) {
   method <- match.arg(method)
 
@@ -173,11 +197,31 @@ build_tree_from_sequence <- function(sequence = NULL,
     if (is.null(sequence)) {
       stop("`sequence` is required when `distance_matrix` is not provided.")
     }
+    sequence <- as.matrix(sequence)
+    if (is.null(gRNA.num)) {
+      gRNA.num <- ncol(sequence)
+    }
 
     if (is.null(tabs_list)) {
-      if (is.null(P_or_list) || is.null(division)) {
-        stop("Provide `distance_matrix`, `tabs_list`, or both `P_or_list` and `division`.")
+      if (is.null(division)) {
+        stop("`division` is required unless `distance_matrix` or `tabs_list` is provided.")
       }
+
+      if (is.null(P_or_list)) {
+        if (!exists("estimate_transition_matrices", mode = "function")) {
+          stop("`estimate_transition_matrices()` is required. Please source `transition_matrix.R` first.")
+        }
+        P_or_list <- estimate_transition_matrices(
+          sequence = sequence[, seq_len(gRNA.num), drop = FALSE],
+          division = division,
+          groups = groups,
+          initial_state = initial_state,
+          true_states = true_states,
+          deletion_states = deletion_states,
+          missing_values = missing_values
+        )
+      }
+
       if (!exists("build_pair_loglik_tables", mode = "function")) {
         stop("`build_pair_loglik_tables()` is required. Please source `distance_dictionary.R` first.")
       }
@@ -201,6 +245,7 @@ build_tree_from_sequence <- function(sequence = NULL,
       barcode.label = barcode.label,
       add_C0 = add_C0,
       missing_label = missing_label,
+      missing_values = missing_values,
       show_progress = show_progress
     )
   }
@@ -216,6 +261,7 @@ build_tree_from_sequence <- function(sequence = NULL,
   list(
     tree = tree,
     distance = distance_matrix,
-    dictionary = tabs_list
+    dictionary = tabs_list,
+    transition_matrices = P_or_list
   )
 }

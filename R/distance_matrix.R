@@ -4,12 +4,15 @@
 #'
 #' @param x Observed state value.
 #' @param missing_label Label used for missing observations.
+#' @param missing_values Values treated as technical missing observations.
 #'
 #' @return Character scalar used as row/column label.
 #'
 #' @noRd
-.state_to_label <- function(x, missing_label = "MISSING") {
-  if (is.na(x)) {
+.state_to_label <- function(x,
+                            missing_label = "MISSING",
+                            missing_values = c(NA, "", "-", "MISSING")) {
+  if (is.na(x) || as.character(x) %in% as.character(missing_values[!is.na(missing_values)])) {
     missing_label
   } else {
     as.character(x)
@@ -103,6 +106,8 @@
 #' @param barcode.label Root barcode state used when adding the artificial `C0`.
 #' @param add_C0 Logical; if `TRUE`, prepend a root row named `"C0"`.
 #' @param missing_label Label used for missing observations in `tabs_list`.
+#' @param missing_values Values treated as technical missing observations and
+#'   mapped to `missing_label`.
 #' @param show_progress Logical; if `TRUE`, show a text progress bar.
 #'
 #' @return A symmetric pairwise distance matrix.
@@ -114,6 +119,7 @@ compute_prob_distance <- function(sequence,
                                   barcode.label = 1,
                                   add_C0 = TRUE,
                                   missing_label = "MISSING",
+                                  missing_values = c(NA, "", "-", "MISSING"),
                                   show_progress = TRUE) {
   sequence <- as.matrix(sequence)
   if (ncol(sequence) < gRNA.num) {
@@ -148,8 +154,8 @@ compute_prob_distance <- function(sequence,
       s <- 0.0
       for (k in seq_len(gRNA.num)) {
         tabk <- .get_distance_tab(tabs_list, k, use_list)
-        x_lab <- .state_to_label(seq_use[i, k], missing_label)
-        y_lab <- .state_to_label(seq_use[j, k], missing_label)
+        x_lab <- .state_to_label(seq_use[i, k], missing_label, missing_values)
+        y_lab <- .state_to_label(seq_use[j, k], missing_label, missing_values)
 
         .check_dictionary_labels(tabk, x_lab, y_lab, k)
         s <- s + tabk[x_lab, y_lab]
@@ -175,6 +181,8 @@ compute_prob_distance <- function(sequence,
 #' @param distance A shared matrix dictionary or a list of per-position
 #'   dictionaries.
 #' @param missing_label Label used for missing observations.
+#' @param missing_values Values treated as technical missing observations and
+#'   mapped to `missing_label`.
 #' @param show_progress Logical; if `TRUE`, show a text progress bar.
 #'
 #' @return A symmetric pairwise distance matrix.
@@ -183,6 +191,7 @@ compute_prob_distance <- function(sequence,
 calculate_distance_matrix <- function(sequence,
                                       distance,
                                       missing_label = "MISSING",
+                                      missing_values = c(NA, "", "-", "MISSING"),
                                       show_progress = TRUE) {
   sequence <- as.matrix(sequence)
   n <- nrow(sequence)
@@ -209,8 +218,8 @@ calculate_distance_matrix <- function(sequence,
       s <- 0.0
       for (k in seq_len(m)) {
         tabk <- .get_distance_tab(distance, k, use_list)
-        x_lab <- .state_to_label(sequence[i, k], missing_label)
-        y_lab <- .state_to_label(sequence[j, k], missing_label)
+        x_lab <- .state_to_label(sequence[i, k], missing_label, missing_values)
+        y_lab <- .state_to_label(sequence[j, k], missing_label, missing_values)
 
         .check_dictionary_labels(tabk, x_lab, y_lab, k)
         s <- s + tabk[x_lab, y_lab]
@@ -239,6 +248,8 @@ calculate_distance_matrix <- function(sequence,
 #'   of `root_state` is used.
 #' @param root_state Root barcode state used when `ref = NULL`.
 #' @param missing_label Label used for missing observations.
+#' @param missing_values Values treated as technical missing observations and
+#'   mapped to `missing_label`.
 #'
 #' @return Named numeric vector of distances from the reference.
 #'
@@ -247,7 +258,8 @@ calculate_distance_from_ref <- function(sequence,
                                         distance,
                                         ref = NULL,
                                         root_state = 1,
-                                        missing_label = "MISSING") {
+                                        missing_label = "MISSING",
+                                        missing_values = c(NA, "", "-", "MISSING")) {
   sequence <- as.matrix(sequence)
   n <- nrow(sequence)
   m <- ncol(sequence)
@@ -282,8 +294,8 @@ calculate_distance_from_ref <- function(sequence,
     s <- 0.0
     for (k in seq_len(m)) {
       tabk <- .get_distance_tab(distance, k, use_list)
-      x_lab <- .state_to_label(ref_seq[k], missing_label)
-      y_lab <- .state_to_label(sequence[i, k], missing_label)
+      x_lab <- .state_to_label(ref_seq[k], missing_label, missing_values)
+      y_lab <- .state_to_label(sequence[i, k], missing_label, missing_values)
 
       .check_dictionary_labels(tabk, x_lab, y_lab, k)
       s <- s + tabk[x_lab, y_lab]
