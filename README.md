@@ -1,6 +1,19 @@
 # LINEMAP
 
-R package for simulating lineage histories with guide-RNA barcode dynamics.
+LINEMAP is an R package for lineage reconstruction from guide-RNA barcode
+sequences using transition-matrix-based probabilistic distances.
+
+The quick-start example below focuses on **sgRNA** data. For sgRNA-like barcodes,
+LINEMAP can estimate transition matrices directly from terminal barcode
+sequences under a single-edit/irreversible model. hgRNA data can be analyzed
+with the same downstream reconstruction functions once transition matrices are
+provided. Estimating hgRNA transition matrices is a separate step because it
+generally requires at least two time points, construction of a mutation-evolution
+network, and a Markov-process/MLE estimator. An hgRNA transition-matrix
+estimation example is provided separately at
+[LINEMAP-data-processing](https://github.com/methodistsmab/LINEMAP-data-processing).
+In the simulation example here, when demonstrating the downstream hgRNA workflow,
+we use the true transition matrices from the simulation directly.
 
 ## Requirements
 
