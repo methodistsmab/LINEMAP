@@ -2,15 +2,15 @@ Package: LINEMAP
 Title: Lineage Reconstruction from Barcode Sequences
 Version: 0.1.0
 Authors@R: c(
-    person("Wang","Lin", role = c("aut", "cre", "cph"), email = "lwang3@houstonmethodist.org"),
+   person("Wang","Lin", role = c("aut", "cre", "cph"), email = "lwang3@houstonmethodist.org"),
    person("Yu","Xiaohui", role = c("aut", "ctb"), email = "xyu2@houstonmethodist.org"),
    person("Wan","Zhihao", role = c("aut", "ctb"), email = "zwan@houstonmethodist.org"),
    person("Wong","Stephen T.", role = c("aut", "cph"), email = "STWong@houstonmethodist.org"))
-  
-Description: Reconstructs cell lineages from guide-RNA barcode sequences using
-    transition-matrix-based probabilistic distances, tree building, and
-    simulation utilities for benchmarking.
-License: GPL-3
+Description: Tools for simulating lineage trees from transition matrices and
+    reconstructing phylogenies from barcode sequence observations. The package
+    includes probability-distance dictionary construction, distance matrix
+    estimation, tree building wrappers, and tree comparison utilities.
+License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.2
