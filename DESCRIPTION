@@ -6,7 +6,7 @@ Authors@R: c(
    person("Yu","Xiaohui", role = c("aut", "ctb"), email = "xyu2@houstonmethodist.org"),
    person("Wan","Zhihao", role = c("aut", "ctb"), email = "zwan@houstonmethodist.org"),
    person("Wong","Stephen T.", role = c("aut", "cph"), email = "STWong@houstonmethodist.org"))
-  )
+  
 Description: Reconstructs cell lineages from guide-RNA barcode sequences using
     transition-matrix-based probabilistic distances, tree building, and
     simulation utilities for benchmarking.
