@@ -135,7 +135,7 @@ tree.LINEMAP <- build_tree_from_distance(
 
 ### Steps 1-4 in one wrapper
 
-The reconstruction steps above can also be run in one call. For sgRNA-like data, `P_or_list` can be omitted and build_tree_from_sequence() will estimate transition matrices directly from sequence using estimate_transition_matrices(). For hgRNA data, provide an externally estimated transition-matrix list as P_or_list; in the simulation, this is res$prep$Q.list.
+The reconstruction steps above can also be run in one call. For sgRNA-like data, `P_or_list` can be omitted and `build_tree_from_sequence()` will estimate transition matrices directly from sequence using `estimate_transition_matrices()`. For hgRNA data, provide an externally estimated transition-matrix list as `P_or_list`; in the simulation, this is `res$prep$Q.list`.
 
 ```r
 tree.wrapper <- build_tree_from_sequence(
