@@ -216,7 +216,7 @@ The reconstruction workflow downstream of transition matrices is the same for sg
 P_list -> distance dictionary -> probability distance matrix -> lineage tree
 ```
 
-For simulated hgRNA barcode histories, the true transition-matrix list is stored in res$prep$Q.list. Use this object directly as P_or_list in Step 2 of the hgRNA reconstruction workflow on simulated data.
+For simulated hgRNA barcode histories, the true transition-matrix list is stored in `res$prep$Q.list`. Use this object directly as `P_or_list` in Step 2 of the hgRNA reconstruction workflow on simulated data.
 
 
 
