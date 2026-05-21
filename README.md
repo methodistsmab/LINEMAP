@@ -2,7 +2,7 @@
 
 LINEMAP is an R package for lineage reconstruction from guide-RNA barcode sequences using transition-matrix-based probabilistic distances.
 
-The quick-start example below focuses on **sgRNA** data. For sgRNA-like barcodes, LINEMAP can estimate transition matrices directly from terminal barcode sequences under a single-edit/irreversible model. hgRNA data can be analyzed with the same downstream reconstruction functions once transition matrices are provided. Estimating hgRNA transition matrices is a separate step because it generally requires at least two time points, construction of a mutation-evolution network, and a Markov-process/MLE estimator. An hgRNA transition-matrix estimation example is provided separately at [LINEMAP-data-processing](https://github.com/methodistsmab/LINEMAP-data-preprocessing) . In the simulation example here, when demonstrating the downstream hgRNA workflow, we use the true transition matrices from the simulation directly. Specifically, res$prep$Q.list is the true hgRNA transition-matrix list from the simulator and should be passed directly to the downstream reconstruction functions; do not estimate hgRNA transition matrices from a single terminal sequence matrix with estimate_transition_matrices().
+The quick-start example below focuses on **sgRNA** data. For sgRNA-like barcodes, LINEMAP can estimate transition matrices directly from terminal barcode sequences under a single-edit/irreversible model. hgRNA data can be analyzed with the same downstream reconstruction functions once transition matrices are provided. Estimating hgRNA transition matrices is a separate step because it generally requires at least two time points, construction of a mutation-evolution network, and a Markov-process/MLE estimator. An hgRNA transition-matrix estimation example is provided separately at [LINEMAP-data-processing](https://github.com/methodistsmab/LINEMAP-data-preprocessing) . 
 
 ## Requirements
 
@@ -135,7 +135,7 @@ tree.LINEMAP <- build_tree_from_distance(
 
 ### Steps 1-4 in one wrapper
 
-The reconstruction steps above can also be run in one call. For sgRNA-like data, P_or_list can be omitted and build_tree_from_sequence() will estimate transition matrices directly from sequence using estimate_transition_matrices(). For hgRNA data, provide an externally estimated transition-matrix list as P_or_list; in the simulation, this is res$prep$Q.list.
+The reconstruction steps above can also be run in one call. For sgRNA-like data, `P_or_list` can be omitted and build_tree_from_sequence() will estimate transition matrices directly from sequence using estimate_transition_matrices(). For hgRNA data, provide an externally estimated transition-matrix list as P_or_list; in the simulation, this is res$prep$Q.list.
 
 ```r
 tree.wrapper <- build_tree_from_sequence(
