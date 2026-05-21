@@ -227,7 +227,3 @@ R CMD build LINEMAP
 R CMD check --no-manual LINEMAP_0.1.0.tar.gz
 ```
 
-## Author Metadata
-
-Edit `DESCRIPTION` to set `Authors@R` and the maintainer email before
-publishing.
