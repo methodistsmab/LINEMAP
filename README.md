@@ -1,19 +1,8 @@
 # LINEMAP
 
-LINEMAP is an R package for lineage reconstruction from guide-RNA barcode
-sequences using transition-matrix-based probabilistic distances.
+LINEMAP is an R package for lineage reconstruction from guide-RNA barcode sequences using transition-matrix-based probabilistic distances.
 
-The quick-start example below focuses on **sgRNA** data. For sgRNA-like barcodes,
-LINEMAP can estimate transition matrices directly from terminal barcode
-sequences under a single-edit/irreversible model. hgRNA data can be analyzed
-with the same downstream reconstruction functions once transition matrices are
-provided. Estimating hgRNA transition matrices is a separate step because it
-generally requires at least two time points, construction of a mutation-evolution
-network, and a Markov-process/MLE estimator. An hgRNA transition-matrix
-estimation example is provided separately at
-[LINEMAP-data-processing](https://github.com/methodistsmab/LINEMAP-data-processing).
-In the simulation example here, when demonstrating the downstream hgRNA workflow,
-we use the true transition matrices from the simulation directly.
+The quick-start example below focuses on **sgRNA** data. For sgRNA-like barcodes, LINEMAP can estimate transition matrices directly from terminal barcode sequences under a single-edit/irreversible model. hgRNA data can be analyzed with the same downstream reconstruction functions once transition matrices are provided. Estimating hgRNA transition matrices is a separate step because it generally requires at least two time points, construction of a mutation-evolution network, and a Markov-process/MLE estimator. An hgRNA transition-matrix estimation example is provided separately at LINEMAP-data-processing. In the simulation example here, when demonstrating the downstream hgRNA workflow, we use the true transition matrices from the simulation directly. Specifically, res$prep$Q.list is the true hgRNA transition-matrix list from the simulator and should be passed directly to the downstream reconstruction functions; do not estimate hgRNA transition matrices from a single terminal sequence matrix with estimate_transition_matrices().
 
 ## Requirements
 
@@ -146,9 +135,7 @@ tree.LINEMAP <- build_tree_from_distance(
 
 ### Steps 1-4 in one wrapper
 
-For sgRNA-like data, the reconstruction steps above can also be run in one call.
-When `P_or_list` is not provided, `build_tree_from_sequence()` estimates
-transition matrices directly from `sequence` using `estimate_transition_matrices()`.
+The reconstruction steps above can also be run in one call. For sgRNA-like data, P_or_list can be omitted and build_tree_from_sequence() will estimate transition matrices directly from sequence using estimate_transition_matrices(). For hgRNA data, provide an externally estimated transition-matrix list as P_or_list; in the simulation, this is res$prep$Q.list.
 
 ```r
 tree.wrapper <- build_tree_from_sequence(
@@ -223,22 +210,15 @@ combined.comparison
 
 ## Notes for hgRNA Data
 
-The reconstruction workflow downstream of transition matrices is the same for
-sgRNA and hgRNA:
+The reconstruction workflow downstream of transition matrices is the same for sgRNA and hgRNA:
 
 ```text
 P_list -> distance dictionary -> probability distance matrix -> lineage tree
 ```
 
-However, the transition-matrix estimation step is different. For sgRNA-like
-barcodes, LINEMAP can estimate transition matrices from terminal sequence
-frequencies using `estimate_transition_matrices()`. For hgRNA data, a single
-terminal sequence matrix is generally insufficient: multiple mutation paths can
-lead to the same endpoint distribution. hgRNA transition matrices should instead
-be estimated from at least two time points and a mutation-evolution network under
-an appropriate Markov-process or MLE model. Once those hgRNA transition matrices
-are available, they can be passed to the same reconstruction functions via
-`P_or_list`.
+For simulated hgRNA barcode histories, the true transition-matrix list is stored in res$prep$Q.list. Use this object directly as P_or_list in Step 2 of the hgRNA reconstruction workflow on simulated data.
+
+
 
 ## Build and Check Locally
 
