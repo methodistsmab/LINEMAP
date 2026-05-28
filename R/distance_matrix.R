@@ -92,6 +92,68 @@
   invisible(TRUE)
 }
 
+#' Convert a sequence matrix to dictionary labels
+#'
+#' @noRd
+.sequence_to_labels <- function(sequence,
+                                missing_label = "MISSING",
+                                missing_values = c(NA, "", "-", "MISSING")) {
+  labels <- matrix(as.character(sequence), nrow = nrow(sequence),
+                   dimnames = dimnames(sequence))
+  missing_values_chr <- as.character(missing_values[!is.na(missing_values)])
+  is_missing <- is.na(sequence) | labels %in% missing_values_chr
+  labels[is_missing] <- missing_label
+  labels
+}
+
+#' Fast missing-aware distance calculation from a label matrix
+#'
+#' @noRd
+.compute_distance_from_labels <- function(label_mat,
+                                          distance,
+                                          use_list,
+                                          show_progress = FALSE) {
+  key <- apply(label_mat, 1L, paste, collapse = "\r")
+  unique_idx <- !duplicated(key)
+  label_unique <- label_mat[unique_idx, , drop = FALSE]
+  key_unique <- key[unique_idx]
+  row_map <- match(key, key_unique)
+
+  n_unique <- nrow(label_unique)
+  m <- ncol(label_unique)
+  dist_unique <- matrix(0.0, nrow = n_unique, ncol = n_unique)
+
+  pb <- NULL
+  if (isTRUE(show_progress)) {
+    pb <- txtProgressBar(min = 0, max = m, style = 3)
+    on.exit(close(pb), add = TRUE)
+  }
+
+  for (k in seq_len(m)) {
+    tabk <- .get_distance_tab(distance, k, use_list)
+    labels <- label_unique[, k]
+    missing_rows <- setdiff(unique(labels), rownames(tabk))
+    missing_cols <- setdiff(unique(labels), colnames(tabk))
+    if (length(missing_rows) > 0L) {
+      stop(sprintf("State `%s` is not in rownames of dictionary %d.", missing_rows[1], k))
+    }
+    if (length(missing_cols) > 0L) {
+      stop(sprintf("State `%s` is not in colnames of dictionary %d.", missing_cols[1], k))
+    }
+
+    dist_unique <- dist_unique + tabk[labels, labels, drop = FALSE]
+
+    if (!is.null(pb)) {
+      setTxtProgressBar(pb, k)
+    }
+  }
+
+  dist_mat <- dist_unique[row_map, row_map, drop = FALSE]
+  rownames(dist_mat) <- rownames(label_mat)
+  colnames(dist_mat) <- rownames(label_mat)
+  dist_mat
+}
+
 #' Compute a missing-aware pairwise probability distance matrix
 #'
 #' Computes pairwise distances by summing per-position dictionary lookups. Missing
@@ -109,6 +171,8 @@
 #' @param missing_values Values treated as technical missing observations and
 #'   mapped to `missing_label`.
 #' @param show_progress Logical; if `TRUE`, show a text progress bar.
+#' @param fast Logical; if `TRUE`, compute distances on unique barcode patterns
+#'   using vectorized dictionary lookups.
 #'
 #' @return A symmetric pairwise distance matrix.
 #'
@@ -120,7 +184,8 @@ compute_prob_distance <- function(sequence,
                                   add_C0 = TRUE,
                                   missing_label = "MISSING",
                                   missing_values = c(NA, "", "-", "MISSING"),
-                                  show_progress = TRUE) {
+                                  show_progress = TRUE,
+                                  fast = TRUE) {
   sequence <- as.matrix(sequence)
   if (ncol(sequence) < gRNA.num) {
     stop("`ncol(sequence)` must be at least `gRNA.num`.")
@@ -136,6 +201,11 @@ compute_prob_distance <- function(sequence,
   if (add_C0) {
     seq_use <- rbind(rep(barcode.label, gRNA.num), seq_use)
     rownames(seq_use)[1] <- "C0"
+  }
+
+  if (isTRUE(fast)) {
+    label_mat <- .sequence_to_labels(seq_use, missing_label, missing_values)
+    return(.compute_distance_from_labels(label_mat, tabs_list, use_list, show_progress))
   }
 
   n <- nrow(seq_use)
@@ -184,6 +254,8 @@ compute_prob_distance <- function(sequence,
 #' @param missing_values Values treated as technical missing observations and
 #'   mapped to `missing_label`.
 #' @param show_progress Logical; if `TRUE`, show a text progress bar.
+#' @param fast Logical; if `TRUE`, compute distances on unique barcode patterns
+#'   using vectorized dictionary lookups.
 #'
 #' @return A symmetric pairwise distance matrix.
 #'
@@ -192,7 +264,8 @@ calculate_distance_matrix <- function(sequence,
                                       distance,
                                       missing_label = "MISSING",
                                       missing_values = c(NA, "", "-", "MISSING"),
-                                      show_progress = TRUE) {
+                                      show_progress = TRUE,
+                                      fast = TRUE) {
   sequence <- as.matrix(sequence)
   n <- nrow(sequence)
   m <- ncol(sequence)
@@ -201,6 +274,11 @@ calculate_distance_matrix <- function(sequence,
 
   if (is.null(rownames(sequence))) {
     rownames(sequence) <- as.character(seq_len(n))
+  }
+
+  if (isTRUE(fast)) {
+    label_mat <- .sequence_to_labels(sequence, missing_label, missing_values)
+    return(.compute_distance_from_labels(label_mat, distance, use_list, show_progress))
   }
 
   dist_mat <- matrix(0.0, nrow = n, ncol = n)

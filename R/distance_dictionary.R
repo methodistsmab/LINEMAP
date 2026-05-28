@@ -105,40 +105,28 @@ logsumexp <- function(v) {
   margin <- as.vector(P %*% r)
 
   states <- c(colnames(P), missing_label)
-  LL <- matrix(NA_real_, nrow = S + 1L, ncol = S + 1L)
-  rownames(LL) <- states
-  colnames(LL) <- states
 
-  logP <- matrix(-Inf, nrow = S, ncol = S)
-  logP[P > 0] <- log(P[P > 0])
-  rownames(logP) <- rownames(P)
-  colnames(logP) <- colnames(P)
+  weighted_P <- P * sqrt(pmax(r, 0))
+  pair_prob <- crossprod(weighted_P)
+  pair_LL <- -log(pair_prob)
+  pair_LL[!is.finite(pair_LL)] <- Inf
 
-  logPd <- matrix(-Inf, nrow = S, ncol = S)
-  logPd[Pd > 0] <- log(Pd[Pd > 0])
-  rownames(logPd) <- rownames(P)
-  colnames(logPd) <- colnames(P)
+  missing_prob <- as.vector(crossprod(P, r * margin))
+  missing_LL <- -log(missing_prob)
+  missing_LL[!is.finite(missing_LL)] <- Inf
 
-  log_margin <- rep(-Inf, S)
-  log_margin[margin > 0] <- log(margin[margin > 0])
-
-  log_from_root <- logPd[idx0, ]
-
-  for (ix in seq_len(S)) {
-    for (iy in seq_len(S)) {
-      log_terms <- log_from_root + logP[, ix] + logP[, iy]
-      LL[ix, iy] <- -logsumexp(as.numeric(log_terms))
-    }
+  missing_missing_prob <- sum(r * margin * margin)
+  missing_missing_LL <- -log(missing_missing_prob)
+  if (!is.finite(missing_missing_LL)) {
+    missing_missing_LL <- Inf
   }
 
-  for (ix in seq_len(S)) {
-    log_terms <- log_from_root + logP[, ix] + log_margin
-    LL[ix, S + 1L] <- -logsumexp(as.numeric(log_terms))
-  }
-  LL[S + 1L, seq_len(S)] <- LL[seq_len(S), S + 1L]
-
-  log_terms <- log_from_root + 2 * log_margin
-  LL[S + 1L, S + 1L] <- -logsumexp(as.numeric(log_terms))
+  LL <- matrix(NA_real_, nrow = S + 1L, ncol = S + 1L,
+               dimnames = list(states, states))
+  LL[seq_len(S), seq_len(S)] <- pair_LL
+  LL[seq_len(S), S + 1L] <- missing_LL
+  LL[S + 1L, seq_len(S)] <- missing_LL
+  LL[S + 1L, S + 1L] <- missing_missing_LL
 
   diag(LL)[seq_len(S)] <- 0
   LL
@@ -156,6 +144,9 @@ logsumexp <- function(v) {
 #' @param division Number of divisions used to propagate the initial state.
 #' @param idx0 Initial/root state index in each transition matrix; usually `1`.
 #' @param missing_label Label used for missing observations in each dictionary.
+#' @param group Optional vector of group labels for list input. Elements with
+#'   the same group share one computed dictionary, which is useful when multiple
+#'   barcode positions use the same transition matrix.
 #'
 #' @return If `P_or_list` is a matrix, returns one `(S + 1) x (S + 1)` distance
 #'   dictionary. If `P_or_list` is a list, returns a list of dictionaries with
@@ -165,8 +156,12 @@ logsumexp <- function(v) {
 build_pair_loglik_tables <- function(P_or_list,
                                      division,
                                      idx0 = 1,
-                                     missing_label = "MISSING") {
+                                     missing_label = "MISSING",
+                                     group = NULL) {
   if (is.matrix(P_or_list)) {
+    if (!is.null(group) && length(group) != 1L) {
+      stop("`group` must be `NULL` or length 1 when `P_or_list` is a matrix.")
+    }
     return(.build_pair_loglik_single(
       P = P_or_list,
       division = division,
@@ -180,7 +175,17 @@ build_pair_loglik_tables <- function(P_or_list,
       stop("`P_or_list` is an empty list.")
     }
 
-    out <- lapply(seq_along(P_or_list), function(i) {
+    if (is.null(group)) {
+      group <- seq_along(P_or_list)
+    }
+    if (length(group) != length(P_or_list)) {
+      stop("`group` must have the same length as `P_or_list`.")
+    }
+    group <- as.character(group)
+
+    unique_group <- unique(group)
+    group_tables <- lapply(unique_group, function(g) {
+      i <- match(g, group)
       Pi <- P_or_list[[i]]
       if (!is.matrix(Pi)) {
         stop(sprintf("Element %d in `P_or_list` is not a matrix.", i))
@@ -192,6 +197,9 @@ build_pair_loglik_tables <- function(P_or_list,
         missing_label = missing_label
       )
     })
+    names(group_tables) <- unique_group
+
+    out <- group_tables[group]
 
     if (!is.null(names(P_or_list))) {
       names(out) <- names(P_or_list)

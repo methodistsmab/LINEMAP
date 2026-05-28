@@ -146,8 +146,8 @@ build_tree_from_distance <- function(distance_matrix,
 #' @param idx0 Initial/root state index in each transition matrix; usually `1`.
 #' @param missing_label Label used for missing observations in `tabs_list`.
 #' @param groups Optional vector of group labels with length equal to
-#'   `ncol(sequence)`. Used only when estimating transition matrices from
-#'   `sequence`; columns with the same label share one estimated matrix.
+#'   `ncol(sequence)`. Columns with the same label share one estimated
+#'   transition matrix and one distance dictionary.
 #' @param initial_state Initial/root barcode state used when estimating sgRNA
 #'   transition matrices from `sequence`.
 #' @param true_states Optional known state labels used when estimating transition
@@ -159,6 +159,8 @@ build_tree_from_distance <- function(distance_matrix,
 #'   computing distances.
 #' @param show_progress Logical; if `TRUE`, show progress while computing
 #'   distances.
+#' @param fast Logical; if `TRUE`, compute distances on unique barcode patterns
+#'   using vectorized dictionary lookups.
 #'
 #' @return A list with four components:
 #' \describe{
@@ -190,7 +192,8 @@ build_tree_from_sequence <- function(sequence = NULL,
                                      true_states = NULL,
                                      deletion_states = NULL,
                                      missing_values = c(NA, "", "-", "MISSING"),
-                                     show_progress = TRUE) {
+                                     show_progress = TRUE,
+                                     fast = TRUE) {
   method <- match.arg(method)
 
   if (is.null(distance_matrix)) {
@@ -230,7 +233,8 @@ build_tree_from_sequence <- function(sequence = NULL,
         P_or_list = P_or_list,
         division = division,
         idx0 = idx0,
-        missing_label = missing_label
+        missing_label = missing_label,
+        group = groups
       )
     }
 
@@ -246,7 +250,8 @@ build_tree_from_sequence <- function(sequence = NULL,
       add_C0 = add_C0,
       missing_label = missing_label,
       missing_values = missing_values,
-      show_progress = show_progress
+      show_progress = show_progress,
+      fast = fast
     )
   }
 

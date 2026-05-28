@@ -83,10 +83,12 @@ estimate_transition_matrix <- function(sequence,
   seq_chr <- matrix(as.character(sequence), nrow = nrow(sequence), dimnames = dimnames(sequence))
   seq_vec <- as.vector(seq_chr)
   seq_vec <- seq_vec[!is.na(seq_vec)]
-  seq_vec <- setdiff(seq_vec, if (isTRUE(include_missing_as_state)) character(0) else missing_values)
+  if (!isTRUE(include_missing_as_state) && length(missing_values) > 0L) {
+    seq_vec <- seq_vec[!seq_vec %in% missing_values]
+  }
 
   excluded_states <- unique(c(deletion_states, missing_state))
-  observed_non_special <- setdiff(seq_vec, excluded_states)
+  observed_non_special <- seq_vec[!seq_vec %in% excluded_states]
 
   if (length(observed_non_special) == 0L && is.null(true_states)) {
     stop("No observed non-missing and non-deletion states were found in `sequence`.")
