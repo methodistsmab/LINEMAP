@@ -8,7 +8,8 @@ build_pair_loglik_tables(
   P_or_list,
   division,
   idx0 = 1,
-  missing_label = "MISSING"
+  missing_label = "MISSING",
+  group = NULL
 )
 }
 \arguments{
@@ -21,6 +22,10 @@ transition matrix.}
 \item{idx0}{Initial/root state index in each transition matrix; usually \code{1}.}
 
 \item{missing_label}{Label used for missing observations in each dictionary.}
+
+\item{group}{Optional vector of group labels for list input. Elements with
+the same group share one computed dictionary, which is useful when multiple
+barcode positions use the same transition matrix.}
 }
 \value{
 If \code{P_or_list} is a matrix, returns one \verb{(S + 1) x (S + 1)} distance

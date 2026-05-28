@@ -24,7 +24,8 @@ build_tree_from_sequence(
   true_states = NULL,
   deletion_states = NULL,
   missing_values = c(NA, "", "-", "MISSING"),
-  show_progress = TRUE
+  show_progress = TRUE,
+  fast = TRUE
 )
 }
 \arguments{
@@ -67,8 +68,8 @@ tree/clustering.}
 \item{missing_label}{Label used for missing observations in \code{tabs_list}.}
 
 \item{groups}{Optional vector of group labels with length equal to
-\code{ncol(sequence)}. Used only when estimating transition matrices from
-\code{sequence}; columns with the same label share one estimated matrix.}
+\code{ncol(sequence)}. Columns with the same label share one estimated
+transition matrix and one distance dictionary.}
 
 \item{initial_state}{Initial/root barcode state used when estimating sgRNA
 transition matrices from \code{sequence}.}
@@ -85,6 +86,9 @@ computing distances.}
 
 \item{show_progress}{Logical; if \code{TRUE}, show progress while computing
 distances.}
+
+\item{fast}{Logical; if \code{TRUE}, compute distances on unique barcode patterns
+using vectorized dictionary lookups.}
 }
 \value{
 A list with four components:

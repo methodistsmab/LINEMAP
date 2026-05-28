@@ -9,7 +9,8 @@ calculate_distance_matrix(
   distance,
   missing_label = "MISSING",
   missing_values = c(NA, "", "-", "MISSING"),
-  show_progress = TRUE
+  show_progress = TRUE,
+  fast = TRUE
 )
 }
 \arguments{
@@ -24,6 +25,9 @@ dictionaries.}
 mapped to \code{missing_label}.}
 
 \item{show_progress}{Logical; if \code{TRUE}, show a text progress bar.}
+
+\item{fast}{Logical; if \code{TRUE}, compute distances on unique barcode patterns
+using vectorized dictionary lookups.}
 }
 \value{
 A symmetric pairwise distance matrix.

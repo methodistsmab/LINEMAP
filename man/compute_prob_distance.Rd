@@ -12,7 +12,8 @@ compute_prob_distance(
   add_C0 = TRUE,
   missing_label = "MISSING",
   missing_values = c(NA, "", "-", "MISSING"),
-  show_progress = TRUE
+  show_progress = TRUE,
+  fast = TRUE
 )
 }
 \arguments{
@@ -34,6 +35,9 @@ per-position dictionaries produced by \code{build_pair_loglik_tables()}.}
 mapped to \code{missing_label}.}
 
 \item{show_progress}{Logical; if \code{TRUE}, show a text progress bar.}
+
+\item{fast}{Logical; if \code{TRUE}, compute distances on unique barcode patterns
+using vectorized dictionary lookups.}
 }
 \value{
 A symmetric pairwise distance matrix.
