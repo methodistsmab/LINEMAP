@@ -1,8 +1,17 @@
 # LINEMAP
 
-LINEMAP is an R package for lineage reconstruction from guide-RNA barcode sequences using transition-matrix-based probabilistic distances.
+LINEMAP is an R package for lineage reconstruction from guide-RNA barcode
+sequences using transition-matrix-based probabilistic distances.
 
-The quick-start example below focuses on **sgRNA** data. For sgRNA-like barcodes, LINEMAP can estimate transition matrices directly from terminal barcode sequences under a single-edit/irreversible model. hgRNA data can be analyzed with the same downstream reconstruction functions once transition matrices are provided. Estimating hgRNA transition matrices is a separate step because it generally requires at least two time points, construction of a mutation-evolution network, and a Markov-process/MLE estimator. An hgRNA transition-matrix estimation example is provided separately at [LINEMAP-data-processing](https://github.com/methodistsmab/LINEMAP-data-preprocessing) . 
+The quick-start example below focuses on **sgRNA** data. For sgRNA-like barcodes,
+LINEMAP can estimate transition matrices directly from terminal barcode
+sequences under a single-edit/irreversible model. hgRNA data can be analyzed
+with the same downstream reconstruction functions once transition matrices are
+provided. Estimating hgRNA transition matrices is a separate step because it
+generally requires at least two time points, construction of a mutation-evolution
+network, and a Markov-process/MLE estimator. An hgRNA transition-matrix
+estimation example is provided separately at
+[LINEMAP-data-processing](https://github.com/methodistsmab/LINEMAP-data-processing).
 
 ## Requirements
 
@@ -20,7 +29,7 @@ remotes::install_github("methodistsmab/LINEMAP")
 
 ## Quick Start: sgRNA Example
 
-### Simulate sgRNA data
+### Simulate cell division with hgRNA and sgRNA barcodes
 
 ```r
 library(LINEMAP)
@@ -100,12 +109,17 @@ observations are handled later by marginalization in the distance dictionary.
 
 ### Step 2: build missing-aware distance dictionaries
 
+The same `groups` vector can be passed as `group` here. Positions in the same
+group reuse one dictionary, so shared sgRNA transition processes are only
+computed once.
+
 ```r
 tabs_list_sgRNA <- build_pair_loglik_tables(
   P_or_list = P_list_sgRNA,
   division = 16,
   idx0 = 1,
-  missing_label = "MISSING"
+  missing_label = "MISSING",
+  group = groups
 )
 ```
 
@@ -118,9 +132,14 @@ distance.probability.matrix <- compute_prob_distance(
   gRNA.num = ncol(sequence),
   barcode.label = 1,
   add_C0 = TRUE,
-  missing_label = "MISSING"
+  missing_label = "MISSING",
+  fast = TRUE
 )
 ```
+
+With `add_C0 = TRUE`, the returned matrix contains the artificial root barcode
+`"C0"` in the first row and column. Use `D[1, -1]` for root-to-cell distances
+and `D[-1, -1]` for cell-to-cell distances.
 
 ### Step 4: build the predicted LINEMAP tree
 
@@ -135,7 +154,12 @@ tree.LINEMAP <- build_tree_from_distance(
 
 ### Steps 1-4 in one wrapper
 
-The reconstruction steps above can also be run in one call. For sgRNA-like data, `P_or_list` can be omitted and `build_tree_from_sequence()` will estimate transition matrices directly from sequence using `estimate_transition_matrices()`. For hgRNA data, provide an externally estimated transition-matrix list as `P_or_list`; in the simulation, this is `res$prep$Q.list`.
+The reconstruction steps above can also be run in one call. For sgRNA-like data,
+`P_or_list` can be omitted and `build_tree_from_sequence()` will estimate
+transition matrices directly from `sequence` using
+`estimate_transition_matrices()`. For hgRNA data, provide an externally estimated
+transition-matrix list as `P_or_list`; in the simulation, this is
+`res$prep$Q.list`.
 
 ```r
 tree.wrapper <- build_tree_from_sequence(
@@ -149,7 +173,8 @@ tree.wrapper <- build_tree_from_sequence(
   add_C0 = TRUE,
   root_outgroup = "C0",
   drop_outgroup = TRUE,
-  missing_label = "MISSING"
+  missing_label = "MISSING",
+  fast = TRUE
 )
 
 tree.wrapper$tree
@@ -210,15 +235,16 @@ combined.comparison
 
 ## Notes for hgRNA Data
 
-The reconstruction workflow downstream of transition matrices is the same for sgRNA and hgRNA:
+The reconstruction workflow downstream of transition matrices is the same for
+sgRNA and hgRNA:
 
 ```text
 P_list -> distance dictionary -> probability distance matrix -> lineage tree
 ```
 
-For simulated hgRNA barcode histories, the true transition-matrix list is stored in `res$prep$Q.list`. Use this object directly as `P_or_list` in Step 2 of the hgRNA reconstruction workflow on simulated data.
-
-
+For simulated hgRNA barcode histories, the true transition-matrix list is stored
+in `res$prep$Q.list`. Use this object directly as `P_or_list` in Step 2 of the
+hgRNA reconstruction workflow on simulated data.
 
 ## Build and Check Locally
 
@@ -227,3 +253,7 @@ R CMD build LINEMAP
 R CMD check --no-manual LINEMAP_0.1.0.tar.gz
 ```
 
+## Author Metadata
+
+Edit `DESCRIPTION` to set `Authors@R` and the maintainer email before
+publishing.
