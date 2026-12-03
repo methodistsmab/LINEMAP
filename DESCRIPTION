@@ -6,6 +6,11 @@ Authors@R: c(
    person("Yu","Xiaohui", role = c("aut", "ctb"), email = "xyu2@houstonmethodist.org"),
    person("Wan","Zhihao", role = c("aut", "ctb"), email = "zwan@houstonmethodist.org"),
    person("Wong","Stephen T.", role = c("aut", "cph"), email = "STWong@houstonmethodist.org"))
+Author: Lin Wang [aut, cre, cph],
+    Xiaohui Yu [aut, ctb],
+    Zhihao Wan [aut, ctb],
+    Stephen T. Wong [aut, cph]
+Maintainer: Lin Wang <lwang3@houstonmethodist.org>
 Description: Tools for simulating lineage trees from transition matrices and
     reconstructing phylogenies from barcode sequence observations. The package
     includes probability-distance dictionary construction, distance matrix
@@ -13,7 +18,7 @@ Description: Tools for simulating lineage trees from transition matrices and
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
+RoxygenNote: 7.3.3
 Depends: R (>= 4.0.0)
 Imports:
     ape,

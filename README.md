@@ -201,7 +201,7 @@ topology.comparison$distance_scores
 <img src="https://github.com/methodistsmab/LINEMAP/blob/main/inst/images/tree_comparison.jpg?raw=true" width="70%" alt="Ground-truth and predicted tree comparison">
 </p>
 
-### Step 6: compare MRCA and cell-depth relationships
+### Step 6: compare MRCA and root-to-tip relationships
 
 ```r
 time.lineage.comparison <- compare_time_lineage(
@@ -215,6 +215,18 @@ time.lineage.comparison <- compare_time_lineage(
 
 time.lineage.comparison
 ```
+
+The returned metrics distinguish the two reconstruction strategies explicitly:
+
+- `cor_njCellHeight_vs_trueDivisions` and
+  `cor_njRootToCellDistance_vs_trueDivisions` for rooted NJ trees;
+- `cor_upgmaFirstMergeHeight_vs_trueDivisions` and
+  `cor_upgmaRootToCellDistance_vs_trueDivisions` for UPGMA trees.
+
+NJ cell height is defined as the maximum NJ tip depth minus the cell's
+root-to-tip distance. UPGMA root-to-cell distance is defined as the root merge
+height minus the cell's first-merge height. The deprecated
+`cor_treeHeight_vs_trueDivisions` field is retained only for compatibility.
 
 ### Steps 5-6 in one wrapper
 

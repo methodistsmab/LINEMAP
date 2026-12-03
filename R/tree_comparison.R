@@ -565,17 +565,45 @@ compare_time_lineage <- function(true_tree_time,
     cor_predMRCA_vs_trueMRCA_div <- .cor_safe(v_pred, v_true_div, cor_method)
   }
 
+  nj_cell_height <- NULL
+  nj_root_to_cell_distance <- NULL
+  upgma_first_merge_height <- NULL
+  upgma_root_to_cell_distance <- NULL
+
   if (pred_type == "phylo") {
     pred_depth_all <- ape::node.depth.edgelength(pred_sub)
-    pred_root2tip <- pred_depth_all[match(cells, pred_sub$tip.label)]
-    names(pred_root2tip) <- cells
+    nj_root_to_cell_distance <- pred_depth_all[match(cells, pred_sub$tip.label)]
+    names(nj_root_to_cell_distance) <- cells
+    nj_root_height <- max(pred_depth_all[seq_len(ape::Ntip(pred_sub))])
+    nj_cell_height <- nj_root_height - nj_root_to_cell_distance
+    legacy_height_metric <- nj_root_to_cell_distance
   } else {
     h_leaf <- .leaf_first_merge_height(pred_tree)
-    pred_root2tip <- as.numeric(h_leaf[cells])
-    names(pred_root2tip) <- cells
+    upgma_first_merge_height <- as.numeric(h_leaf[cells])
+    names(upgma_first_merge_height) <- cells
+    upgma_root_height <- max(pred_tree$height)
+    upgma_root_to_cell_distance <- upgma_root_height - upgma_first_merge_height
+    names(upgma_root_to_cell_distance) <- cells
+    legacy_height_metric <- upgma_first_merge_height
   }
 
-  cor_treeHeight_vs_trueDivisions <- .cor_safe(pred_root2tip, true_div_sub, cor_method)
+  cor_njCellHeight_vs_trueDivisions <- if (pred_type == "phylo") {
+    .cor_safe(nj_cell_height, true_div_sub, cor_method)
+  } else NA_real_
+  cor_njRootToCellDistance_vs_trueDivisions <- if (pred_type == "phylo") {
+    .cor_safe(nj_root_to_cell_distance, true_div_sub, cor_method)
+  } else NA_real_
+  cor_upgmaFirstMergeHeight_vs_trueDivisions <- if (pred_type == "hclust") {
+    .cor_safe(upgma_first_merge_height, true_div_sub, cor_method)
+  } else NA_real_
+  cor_upgmaRootToCellDistance_vs_trueDivisions <- if (pred_type == "hclust") {
+    .cor_safe(upgma_root_to_cell_distance, true_div_sub, cor_method)
+  } else NA_real_
+
+  ## Backward-compatible values reproduce the metric used by earlier code:
+  ## NJ root-to-tip distance for phylo and first-merge height for hclust.
+  cor_legacyTreeHeight_vs_trueDivisions <-
+    .cor_safe(legacy_height_metric, true_div_sub, cor_method)
 
   dist_C0 <- NULL
   cor_C0ProbDist_vs_trueDivisions <- NA_real_
@@ -597,9 +625,23 @@ compare_time_lineage <- function(true_tree_time,
     cor_probDist_vs_trueMRCA_div = cor_prob_vs_trueMRCA_div,
     cor_predMRCA_vs_trueMRCA_time = cor_predMRCA_vs_trueMRCA_time,
     cor_predMRCA_vs_trueMRCA_div = cor_predMRCA_vs_trueMRCA_div,
-    cor_treeHeight_vs_trueDivisions = cor_treeHeight_vs_trueDivisions,
+    cor_njCellHeight_vs_trueDivisions = cor_njCellHeight_vs_trueDivisions,
+    cor_njRootToCellDistance_vs_trueDivisions = cor_njRootToCellDistance_vs_trueDivisions,
+    cor_upgmaFirstMergeHeight_vs_trueDivisions = cor_upgmaFirstMergeHeight_vs_trueDivisions,
+    cor_upgmaRootToCellDistance_vs_trueDivisions = cor_upgmaRootToCellDistance_vs_trueDivisions,
+    ## Deprecated aliases retained for existing analysis scripts. For a phylo
+    ## tree these equal NJ root-to-cell distance; for hclust they equal UPGMA
+    ## first-merge height, matching the historical implementation.
+    cor_rootToTip_vs_trueDivisions = if (pred_type == "phylo") {
+      cor_njRootToCellDistance_vs_trueDivisions
+    } else NA_real_,
+    cor_treeHeight_vs_trueDivisions = cor_legacyTreeHeight_vs_trueDivisions,
     cor_C0ProbDist_vs_trueDivisions = cor_C0ProbDist_vs_trueDivisions,
-    pred_root2tip_depth = pred_root2tip,
+    nj_cell_height = nj_cell_height,
+    nj_root_to_cell_distance = nj_root_to_cell_distance,
+    upgma_first_merge_height = upgma_first_merge_height,
+    upgma_root_to_cell_distance = upgma_root_to_cell_distance,
+    pred_root2tip_depth = if (pred_type == "phylo") nj_root_to_cell_distance else NULL,
     C0_to_cell_prob_dist = dist_C0
   )
 }

@@ -1,0 +1,9 @@
+reconstruction,metric,correlation_method,correlation_with_true_divisions
+NJ,cell_height,pearson,-0.1403453
+NJ,root_to_cell_distance,pearson,0.1403453
+NJ,cell_height,spearman,-0.1401640
+NJ,root_to_cell_distance,spearman,0.1401640
+UPGMA,cell_height,pearson,-0.3066819
+UPGMA,root_to_cell_distance,pearson,0.3066819
+UPGMA,cell_height,spearman,-0.3036353
+UPGMA,root_to_cell_distance,spearman,0.3036353
